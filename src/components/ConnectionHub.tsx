@@ -138,17 +138,35 @@ export const ConnectionHub = ({ onClose, layoutId }: { onClose: () => void; layo
             </a>
 
             {/* EMAIL */}
-            <div className="col-span-3 row-start-3 row-span-1 group flex items-center justify-between p-2 pl-6 rounded-3xl bg-card border border-custom [@media(hover:hover)]:hover:border-emerald-500/30 transition-all shadow-sm">
-              <a href={`mailto:${person.email}`} className="flex items-center gap-4 flex-1">
-                <Send size={18} className="text-emerald-500" strokeWidth={2} />
-                <div className="flex flex-col">
-                  <span className="text-main font-bold text-xs uppercase tracking-tight italic leading-none">Drop Inquiry</span>
-                  <span className="text-muted text-[0.65rem] font-bold uppercase truncate mt-1 opacity-70">{person.email}</span>
-                </div>
+            <div className="col-span-3 row-start-3 row-span-1 group flex flex-col justify-center gap-1.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-0 sm:p-2 sm:pl-6 rounded-3xl bg-card border border-custom [@media(hover:hover)]:hover:border-emerald-500/30 transition-all shadow-sm min-w-0">
+              <div className="flex items-center justify-between gap-2 w-full sm:w-auto sm:flex-1 min-w-0">
+                <a href={`mailto:${person.email}`} className="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
+                  <Send size={18} className="text-emerald-500 shrink-0" strokeWidth={2} />
+                  <div className="flex flex-col min-w-0">
+                    <span className="text-main font-bold text-xs uppercase tracking-tight italic leading-none">Drop Inquiry</span>
+                    <span className="hidden sm:block text-muted text-[0.65rem] font-bold uppercase truncate mt-1 opacity-70">{person.email}</span>
+                  </div>
+                </a>
+                <button
+                  type="button"
+                  onClick={copyEmail}
+                  aria-label="Copy email address"
+                  className="sm:hidden w-8 h-8 rounded-xl bg-card-hover border border-custom flex items-center justify-center text-muted hover:text-main transition-all active:scale-90 shrink-0"
+                >
+                  {copied ? <Check size={14} className="text-emerald-500" /> : <Copy size={14} />}
+                </button>
+              </div>
+              <a
+                href={`mailto:${person.email}`}
+                className="sm:hidden block w-full text-muted text-[0.65rem] font-bold uppercase truncate opacity-70"
+              >
+                {person.email}
               </a>
               <button
+                type="button"
                 onClick={copyEmail}
-                className="w-14 h-14 rounded-[20px] bg-card-hover border border-custom flex items-center justify-center text-muted hover:text-main transition-all active:scale-90"
+                aria-label="Copy email address"
+                className="hidden sm:flex w-14 h-14 rounded-[20px] bg-card-hover border border-custom items-center justify-center text-muted hover:text-main transition-all active:scale-90 shrink-0"
               >
                 {copied ? <Check size={18} className="text-emerald-500" /> : <Copy size={16} />}
               </button>
