@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useSyncExternalStore } from 'react';
 import { MapPin } from 'lucide-react';
 import { Globe } from './Globe';
 import { GlobeErrorBoundary } from './GlobeErrorBoundary';
@@ -9,13 +9,26 @@ interface MapContentProps {
   theme?: string;
 }
 
-export const MapContent: React.FC<MapContentProps> = ({ theme }) => {
-  const [time, setTime] = useState(new Date());
+const subscribeTime = (callback: () => void) => {
+  const timer = setInterval(callback, 1000);
+  return () => clearInterval(timer);
+};
 
-  useEffect(() => {
-    const timer = setInterval(() => setTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
+const getTimeSnapshot = () =>
+  new Date().toLocaleTimeString('en-IN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Asia/Kolkata',
+  });
+
+const getServerTimeSnapshot = () => '--:--';
+
+export const MapContent: React.FC<MapContentProps> = ({ theme }) => {
+  const formattedTime = useSyncExternalStore(
+    subscribeTime,
+    getTimeSnapshot,
+    getServerTimeSnapshot
+  );
 
   return (
     <GlobeErrorBoundary>
@@ -42,11 +55,7 @@ export const MapContent: React.FC<MapContentProps> = ({ theme }) => {
                 Shimoga, Karnataka, India
               </h3>
               <p className="text-xs font-mono font-bold text-muted mt-0.5 tabular-nums leading-tight">
-                {time.toLocaleTimeString('en-IN', {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                  timeZone: 'Asia/Kolkata'
-                })} IST
+                {formattedTime} IST
               </p>
             </div>
           </div>
