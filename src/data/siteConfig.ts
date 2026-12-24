@@ -130,55 +130,34 @@ export interface Project {
   title: string;
   description: string;
   tags: string[];
-  link: string;
-  repo: string;
+  link?: string;
+  repo?: string;
+  isPrivateRepo?: boolean;
+  image?: string;
+  video?: string;
+  poster?: string;
 }
 
 export const projects: Project[] = [
   {
     id: "1",
-    title: "Genix AI SaaS Platform",
+    title: "Aster Café — Premium Café Portfolio",
     description:
-      "A comprehensive MERN AI platform offering content generation, image manipulation, and resume reviewing.",
-    tags: ["MERN Stack", "AI Models", "SaaS", "Cloudinary"],
-    link: "https://github.com/Vighnesh-Gaddam/Genix---generate-anything",
-    repo: "https://github.com/Vighnesh-Gaddam/Genix---generate-anything",
+      "A luxury hospitality website designed for cafés and restaurants to showcase their story, chefs, signature dishes, gallery, and ambience, featuring Google Maps and table-reservation functionality.",
+    tags: ["Next.js", "TypeScript", "Tailwind CSS", "Framer Motion"],
+    link: "https://cafe-portfolio-psi.vercel.app/",
+    isPrivateRepo: true,
+    video: "/projects/aster-cafe.mp4",
+    poster: "/projects/aster-cafe.png",
   },
   {
     id: "2",
-    title: "Restaurant Management System",
+    title: "Full-Stack E-Commerce Platform",
     description:
-      "A freelance full-stack solution built in just one week. Features separate Client and Admin dashboards.",
-    tags: ["MERN", "Freelance", "Tailwind CSS", "Cloudinary"],
-    link: "https://restuarent-client-frontend.vercel.app/",
-    repo: "https://github.com/Vighnesh-Gaddam/Restuarent-Admin-Frontend",
-  },
-  {
-    id: "3",
-    title: "Hirrd Job Portal",
-    description:
-      "A modern job platform connecting recruiters and candidates. Built with Clerk for enterprise-grade authentication.",
-    tags: ["React JS", "Supabase", "Clerk Auth", "Shadcn UI"],
-    link: "https://hirrdjobs.vercel.app/",
-    repo: "https://github.com/Vighnesh-Gaddam/JobPortal",
-  },
-  {
-    id: "4",
-    title: "Homyz Real Estate",
-    description:
-      "Full-stack property marketplace featuring Auth0 security and Cloudinary image hosting.",
-    tags: ["MongoDB", "Express", "Mantine UI", "Auth0"],
-    link: "https://homyz-real-estate-project.vercel.app/",
-    repo: "https://github.com/Vighnesh-Gaddam/Real-Estate-Project",
-  },
-  {
-    id: "5",
-    title: "Next.js & Prisma Learning Journal",
-    description:
-      "A technical documentation project tracking 26+ modules of Next.js mastery.",
-    tags: ["Next.js", "Prisma", "Server Actions", "Documentation"],
-    link: "https://github.com/Vighnesh-Gaddam/NextJS-daily-learning-journal",
-    repo: "https://github.com/Vighnesh-Gaddam/NextJS-daily-learning-journal",
+      "An end-to-end digital storefront with user authentication, product catalog and variants, cart, wishlist, admin inventory management, checkout, Razorpay payment integration, and order tracking.",
+    tags: ["Next.js", "TypeScript", "MongoDB", "Razorpay", "Cloudinary"],
+    repo: "https://github.com/Shreeshavjain/e-commerce-demo-",
+    image: "/projects/ecommerce-demo.png",
   },
 ];
 

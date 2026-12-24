@@ -2,68 +2,151 @@
 
 import React, { useState, useEffect, memo } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Github, ExternalLink, Code2, Mail, Linkedin, Check } from 'lucide-react';
+import { ArrowLeft, Github, ExternalLink, Lock, Mail, Linkedin, Check } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { BentoCard } from '@/components/BentoCard';
-import { projects, person, socials } from '@/data/siteConfig';
+import { projects, person, socials, type Project } from '@/data/siteConfig';
 
-const ProjectVisual = memo(() => (
-  <div className="w-full h-full flex items-center justify-center overflow-hidden relative rounded-lg border border-custom bg-card/30 group-hover:bg-card/50 transition-colors duration-500">
-    <div
-      className="absolute inset-0 opacity-[0.03] dark:opacity-[0.05] pointer-events-none"
-      style={{ backgroundImage: `radial-gradient(currentColor 1px, transparent 1px)`, backgroundSize: '20px 20px' }}
-    />
-    <div className="relative z-10 text-text-muted group-hover:text-main transition-colors duration-500">
-      <Code2 size={48} strokeWidth={1} />
+const ProjectVisual = memo(({ project }: { project: Project }) => {
+  const displayUrl = project.link
+    ? project.link.replace(/^https?:\/\//, '').replace(/\/$/, '')
+    : project.repo
+      ? project.repo.replace(/^https?:\/\//, '')
+      : 'preview';
+
+  return (
+    <div className="w-full h-full flex flex-col overflow-hidden rounded-xl border border-[rgba(255,255,255,0.08)] bg-[#0c0c0e] transition-transform duration-500 ease-out group-hover:scale-[1.02]">
+      {/* Browser chrome */}
+      <div className="h-8 px-3.5 flex items-center justify-between border-b border-[rgba(255,255,255,0.06)] bg-white/[0.02] shrink-0">
+        <div className="flex items-center gap-1.5">
+          <span className="w-2 h-2 rounded-full bg-white/15" />
+          <span className="w-2 h-2 rounded-full bg-white/10" />
+          <span className="w-2 h-2 rounded-full bg-white/10" />
+        </div>
+        <span className="text-[10px] font-mono text-white/35 truncate max-w-[65%]">
+          {displayUrl}
+        </span>
+        <div className="w-8" />
+      </div>
+
+      {/* Viewport */}
+      <div className="relative flex-1 flex items-center justify-center overflow-hidden bg-[#09090b]">
+        <div
+          className="absolute inset-0 opacity-[0.04] pointer-events-none"
+          style={{
+            backgroundImage: 'radial-gradient(rgba(255,255,255,0.8) 1px, transparent 1px)',
+            backgroundSize: '20px 20px',
+          }}
+        />
+        {project.video ? (
+          <video
+            src={project.video}
+            poster={project.poster}
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="metadata"
+            className="relative z-10 w-full h-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+          />
+        ) : project.image ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={project.image}
+            alt={`${project.title} preview`}
+            className="relative z-10 w-full h-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+          />
+        ) : (
+          <div className="relative z-10 flex flex-col items-center gap-1.5 px-6 text-center">
+            <span className="text-xs font-medium text-white/50 tracking-tight">
+              {project.title}
+            </span>
+            <span className="text-[11px] text-white/25">
+              Screenshot preview ready
+            </span>
+          </div>
+        )}
+      </div>
     </div>
-  </div>
-));
+  );
+});
 ProjectVisual.displayName = 'ProjectVisual';
 
-const TimelineItem = memo(({ project, isLast, index }: { project: typeof projects[0]; isLast: boolean; index: number }) => (
-  <motion.div
-    initial={{ opacity: 0, y: 15 }}
-    whileInView={{ opacity: 1, y: 0 }}
-    viewport={{ once: true, margin: "-5%" }}
-    transition={{ duration: 0.3, delay: Math.min(index * 0.04, 0.2) }}
-    className="relative pl-8 sm:pl-12 py-2 group"
-  >
-    {!isLast && (
-      <div className="absolute left-2.75 sm:left-3.75 top-3 -bottom-7.5 w-px bg-text-muted/20 group-hover:bg-text-muted/50 transition-colors" />
-    )}
-    <div className="absolute left-0 sm:left-1 top-3 w-5.5 h-5.5 rounded-full border border-custom bg-page flex items-center justify-center z-10">
-      <div className="w-1.5 h-1.5 rounded-full bg-text-muted group-hover:bg-text-main transition-colors duration-300" />
-    </div>
-    <div className="flex flex-col gap-6 mb-20 sm:mb-28">
-      <h3 className="text-2xl sm:text-3xl font-bold text-main tracking-tight">{project.title}</h3>
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
-        <div className="lg:col-span-2 flex flex-col justify-between gap-6">
-          <p className="text-base text-text-muted leading-relaxed">{project.description}</p>
-          <div className="space-y-6">
-            <div className="flex flex-wrap gap-2">
+const TimelineItem = memo(({ project, isLast, index }: { project: Project; isLast: boolean; index: number }) => {
+  const hasLiveDemo = Boolean(project.link);
+  const hasRepo = Boolean(project.repo);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 15 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-5%" }}
+      transition={{ duration: 0.3, delay: Math.min(index * 0.04, 0.2) }}
+      className="relative pl-8 sm:pl-12 py-2 group"
+    >
+      {!isLast && (
+        <div className="absolute left-2.75 sm:left-3.75 top-3 -bottom-7.5 w-px bg-text-muted/20 group-hover:bg-text-muted/50 transition-colors" />
+      )}
+      <div className="absolute left-0 sm:left-1 top-3 w-5.5 h-5.5 rounded-full border border-custom bg-page flex items-center justify-center z-10">
+        <div className="w-1.5 h-1.5 rounded-full bg-text-muted group-hover:bg-text-main transition-colors duration-300" />
+      </div>
+      <div className="flex flex-col gap-5 mb-20 sm:mb-24">
+        <h3 className="text-2xl sm:text-3xl font-bold text-main tracking-tight">{project.title}</h3>
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 items-start">
+          <div className="lg:col-span-2 flex flex-col justify-start gap-4">
+            <p className="text-sm sm:text-base text-text-muted leading-relaxed">{project.description}</p>
+            <div className="flex flex-wrap gap-1.5">
               {project.tags.map(tag => (
-                <span key={tag} className="text-[0.65rem] font-medium text-text-muted px-2 py-1 rounded border border-custom uppercase tracking-wider">
+                <span
+                  key={tag}
+                  className="text-xs font-medium text-text-muted/85 px-2.5 py-0.5 rounded-full border border-white/10 bg-white/[0.03] whitespace-nowrap"
+                >
                   {tag}
                 </span>
               ))}
             </div>
-            <div className="flex items-center gap-5 pt-2">
-              <a href={project.link} target="_blank" rel="noreferrer" className="text-xs font-bold text-main hover:opacity-70 flex items-center gap-2 transition-opacity uppercase tracking-wider">
-                <ExternalLink size={14} /> Live Demo
-              </a>
-              <a href={project.repo} target="_blank" rel="noreferrer" className="text-xs font-bold text-text-muted hover:text-main flex items-center gap-2 transition-colors uppercase tracking-wider">
-                <Github size={14} /> Source Code
-              </a>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              {hasLiveDemo && (
+                <a
+                  href={project.link}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white text-neutral-950 text-xs font-semibold hover:bg-neutral-200 transition-colors"
+                >
+                  <ExternalLink size={14} /> Live Demo
+                </a>
+              )}
+
+              {hasRepo && (
+                <a
+                  href={project.repo}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={
+                    hasLiveDemo
+                      ? "inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-white/10 bg-white/[0.03] text-xs font-medium text-text-muted hover:text-main hover:border-white/20 transition-colors"
+                      : "inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white text-neutral-950 text-xs font-semibold hover:bg-neutral-200 transition-colors"
+                  }
+                >
+                  <Github size={14} /> Source Code
+                </a>
+              )}
+
+              {!hasRepo && project.isPrivateRepo && (
+                <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-white/10 bg-white/[0.03] text-xs font-medium text-text-muted/70 cursor-default select-none">
+                  <Lock size={13} /> Private Repo
+                </span>
+              )}
             </div>
           </div>
-        </div>
-        <div className="lg:col-span-3 aspect-video w-full">
-          <ProjectVisual />
+          <div className="lg:col-span-3 aspect-video w-full">
+            <ProjectVisual project={project} />
+          </div>
         </div>
       </div>
-    </div>
-  </motion.div>
-));
+    </motion.div>
+  );
+});
 TimelineItem.displayName = 'TimelineItem';
 
 export default function ProjectsPage() {
@@ -83,17 +166,19 @@ export default function ProjectsPage() {
 
   return (
     <main className="relative bg-page min-h-screen">
-      <button
-        onClick={() => router.back()}
-        className="fixed top-6 left-6 z-110 w-12 h-12 flex items-center justify-center rounded-[20px] bg-card border border-custom shadow-sm hover:-translate-y-1 transition-all group active:scale-95"
-        aria-label="Go back"
-      >
-        <ArrowLeft size={20} className="text-main group-hover:-translate-x-1 transition-transform" />
-      </button>
+      <div className="max-w-4xl mx-auto px-6 pt-10 sm:pt-14 pb-20 sm:pb-24">
+        <div className="mb-10 sm:mb-12 pl-8 sm:pl-12">
+          <button
+            onClick={() => router.back()}
+            className="w-11 h-11 flex items-center justify-center rounded-[18px] bg-card border border-custom shadow-sm hover:-translate-y-0.5 transition-all group active:scale-95"
+            aria-label="Go back"
+          >
+            <ArrowLeft size={18} className="text-main group-hover:-translate-x-0.5 transition-transform" />
+          </button>
+        </div>
 
-      <div className="max-w-4xl mx-auto px-6 py-16 sm:py-24">
-        <header className="mb-24 pl-8 sm:pl-12">
-          <h2 className="text-5xl sm:text-7xl font-black tracking-tighter text-main mb-6 leading-none">Projects</h2>
+        <header className="mb-16 sm:mb-20 pl-8 sm:pl-12">
+          <h2 className="text-5xl sm:text-7xl font-black tracking-tighter text-main mb-5 leading-none">Projects</h2>
           <p className="text-lg text-text-muted max-w-2xl font-medium">
             A curated selection of projects showcasing my frontend and <span className="text-main font-semibold">full-stack work.</span>
           </p>
@@ -105,8 +190,8 @@ export default function ProjectsPage() {
           ))}
         </div>
 
-        <section className="mt-20 pl-8 sm:pl-12">
-          <h3 className="text-4xl sm:text-6xl font-black text-main mb-12 tracking-tight">Let&apos;s Connect</h3>
+        <section className="mt-16 sm:mt-20 pl-8 sm:pl-12">
+          <h3 className="text-4xl sm:text-6xl font-black text-main mb-10 sm:mb-12 tracking-tight">Let&apos;s Connect</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <BentoCard onClick={handleCopyEmail}>
               <div className="flex flex-col justify-between h-full p-2">
