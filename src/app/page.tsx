@@ -32,10 +32,10 @@ interface BentoItem {
 }
 
 const BENTO_ITEMS: BentoItem[] = [
-  { id: "intro",             colSpan: "col-span-2 lg:col-span-2", mobileOrder: 1 },
-  { id: "photo",             colSpan: "col-span-1 lg:col-span-1", mobileOrder: 2, bgImage: "/shreesha-portrait.png" },
-  { id: "socials",           colSpan: "col-span-1 lg:col-span-1", mobileOrder: 3 },
-  { id: "about",             colSpan: "col-span-1 lg:col-span-1", mobileOrder: 4,  hasArrow: true, onClickModal: "about" },
+  { id: "intro",             colSpan: "col-span-2 lg:col-start-2 lg:col-span-2 lg:row-start-1", mobileOrder: 1 },
+  { id: "photo",             colSpan: "col-span-1 lg:col-start-1 lg:col-span-1 lg:row-start-1", mobileOrder: 2, bgImage: "/shreesha-portrait.png" },
+  { id: "socials",           colSpan: "col-span-1 lg:col-start-4 lg:col-span-1 lg:row-start-1", mobileOrder: 3 },
+  { id: "about",             colSpan: "col-span-1 lg:col-start-5 lg:col-span-1 lg:row-start-1", mobileOrder: 4,  hasArrow: true, onClickModal: "about" },
   { id: "experience",        colSpan: "col-span-1 lg:col-span-1", mobileOrder: 5,  hasArrow: true, onClickModal: "experience" },
   { id: "education",         colSpan: "col-span-1 lg:col-span-1", mobileOrder: 7,  hasArrow: true, onClickModal: "education" },
   { id: "featured projects", colSpan: "col-span-1 lg:col-span-1", mobileOrder: 8,  hasArrow: true },
