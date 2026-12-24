@@ -10,6 +10,10 @@ type GlobeRenderState = CobeState & {
   theta: number;
   width: number;
   height: number;
+  scale: number;
+  mapSamples: number;
+  mapBrightness: number;
+  diffuse: number;
   markers: [];
 };
 
@@ -60,12 +64,21 @@ const MIN_THETA = -1.2;
 const MAX_THETA = 1.2;
 
 const AUTO_ROTATE_SPEED = 0.22; // radians / second (subtle continuous spin)
-const DRAG_SENSITIVITY = 0.0055; // radians / pixel
+const DRAG_SENSITIVITY = 0.0055; // radians / pixel at 1x zoom
 const VELOCITY_DAMPING = 3.2; // exponential decay rate (1 / second)
 const VELOCITY_SMOOTHING = 0.35; // smoothing factor while dragging
 const IDLE_RESUME_DELAY_MS = 1600; // pause before smoothly resuming auto-rotation
 const AUTO_RAMP_SPEED = 1.8; // how quickly auto-rotation ramps back up
 const MAX_VELOCITY = 6; // radians / second safety cap
+
+// Smooth native WebGL zoom & dynamic dot clarity config
+const MIN_ZOOM = 0.78; // zoom out slightly to show full sphere
+const MAX_ZOOM = 2.3; // zoom in smoothly with higher dot clarity
+const DOUBLE_TAP_ZOOM = 1.85; // quick zoom target on double-click / double-tap
+const WHEEL_ZOOM_SENSITIVITY = 0.0016;
+const ZOOM_SMOOTHING = 9.5; // responsive lerp while zooming in/out
+const ZOOM_RETURN_SMOOTHING = 2.4; // gentle ease back to normal size
+const ZOOM_RESET_DELAY_MS = 2800; // idle time before returning to normal size
 
 // Water-drop pond ripple config
 const RIPPLE_COUNT = 3;
@@ -83,13 +96,22 @@ export const Globe: React.FC<GlobeProps> = ({ theme, scale = 1.2 }) => {
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
+  const baseScaleRef = useRef(scale);
   const phiRef = useRef(INITIAL_PHI);
   const thetaRef = useRef(INITIAL_THETA);
-  const sizeRef = useRef(0);
+  const dimensionsRef = useRef({ width: 0, height: 0 });
   const themeRef = useRef(theme);
   const globeRef = useRef<{ destroy: () => void } | null>(null);
 
-  // Interaction & physics refs (zero React re-renders during drag/animation)
+  // Zoom state refs (zero React re-renders during smooth zoom/clarity transitions)
+  const zoomRef = useRef(1);
+  const targetZoomRef = useRef(1);
+  const isReturningZoomRef = useRef(false);
+  const lastZoomInteractionRef = useRef(0);
+
+  // Pointer & physics refs (supports single-pointer drag & two-finger pinch zoom)
+  const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const lastPinchDistRef = useRef<number | null>(null);
   const isDraggingRef = useRef(false);
   const activePointerIdRef = useRef<number | null>(null);
   const lastPointerRef = useRef({ x: 0, y: 0, time: 0 });
@@ -97,6 +119,7 @@ export const Globe: React.FC<GlobeProps> = ({ theme, scale = 1.2 }) => {
   const lastInteractionTimeRef = useRef(0);
   const lastFrameTimeRef = useRef(0);
   const autoFactorRef = useRef(1);
+  const lastTapTimeRef = useRef(0);
 
   const [isReady, setIsReady] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -106,8 +129,48 @@ export const Globe: React.FC<GlobeProps> = ({ theme, scale = 1.2 }) => {
   }, [theme]);
 
   useEffect(() => {
+    baseScaleRef.current = scale;
+  }, [scale]);
+
+  useEffect(() => {
     const showTimer = setTimeout(() => setIsReady(true), 100);
     return () => clearTimeout(showTimer);
+  }, []);
+
+  // Wheel / trackpad pinch zoom listener (non-passive so we can prevent scroll when zooming)
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const handleWheel = (e: WheelEvent) => {
+      const wantsPinchZoom = e.ctrlKey || e.metaKey;
+      const zoomingIn = e.deltaY < 0;
+      const zoomingOut = e.deltaY > 0;
+      const canZoomIn = targetZoomRef.current < MAX_ZOOM - 0.005;
+      const canZoomOut = targetZoomRef.current > MIN_ZOOM + 0.005;
+      const isCurrentlyZoomed = Math.abs(targetZoomRef.current - 1) > 0.01;
+
+      // Let normal downward page scroll pass through when already at normal/min zoom
+      if (!wantsPinchZoom && !isCurrentlyZoomed && zoomingOut) return;
+      if (!wantsPinchZoom && ((zoomingIn && !canZoomIn) || (zoomingOut && !canZoomOut))) {
+        return;
+      }
+
+      e.preventDefault();
+      e.stopPropagation();
+
+      const multiplier = wantsPinchZoom ? WHEEL_ZOOM_SENSITIVITY * 2.4 : WHEEL_ZOOM_SENSITIVITY;
+      const factor = Math.exp(-e.deltaY * multiplier);
+      targetZoomRef.current = clamp(targetZoomRef.current * factor, MIN_ZOOM, MAX_ZOOM);
+      isReturningZoomRef.current = false;
+
+      const now = performance.now();
+      lastZoomInteractionRef.current = now;
+      lastInteractionTimeRef.current = now;
+    };
+
+    container.addEventListener('wheel', handleWheel, { passive: false });
+    return () => container.removeEventListener('wheel', handleWheel);
   }, []);
 
   useEffect(() => {
@@ -118,57 +181,66 @@ export const Globe: React.FC<GlobeProps> = ({ theme, scale = 1.2 }) => {
 
     const isMobile = window.innerWidth < 1024;
     const overlayCtx = overlay.getContext('2d');
+    const activePointers = pointersRef.current;
+    const baseSamples = isMobile ? 8000 : 16000;
+    const maxSamples = isMobile ? 24000 : 34000;
     let isDisposed = false;
 
     const drawRipples = (
-      size: number,
+      width: number,
+      height: number,
       dpr: number,
       phi: number,
       theta: number,
+      effectiveScale: number,
+      zoomFactor: number,
       isDark: boolean,
       now: number
     ) => {
-      if (!overlayCtx || !overlayRef.current || size <= 0) return;
+      if (!overlayCtx || !overlayRef.current || width <= 0 || height <= 0) return;
 
-      const px = Math.round(size * dpr);
-      if (overlayRef.current.width !== px || overlayRef.current.height !== px) {
-        overlayRef.current.width = px;
-        overlayRef.current.height = px;
+      const pxW = Math.round(width * dpr);
+      const pxH = Math.round(height * dpr);
+      if (overlayRef.current.width !== pxW || overlayRef.current.height !== pxH) {
+        overlayRef.current.width = pxW;
+        overlayRef.current.height = pxH;
       }
 
       overlayCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      overlayCtx.clearRect(0, 0, size, size);
+      overlayCtx.clearRect(0, 0, width, height);
 
       const cosT = Math.cos(theta);
       const sinT = Math.sin(theta);
       const cosP = Math.cos(phi);
       const sinP = Math.sin(phi);
-      const half = size * 0.5;
-      const radiusPx = half * GLOBE_NDC_RADIUS;
+      const halfW = width * 0.5;
+      const halfH = height * 0.5;
+      // Exact match to cobe's a.x *= w.x/w.y and c <= 0.64 scaled by uniform B (scale)
+      const radiusPx = halfH * GLOBE_NDC_RADIUS * effectiveScale;
 
       const project = (mx: number, my: number, mz: number): [number, number, number] => {
-        // Exact inverse of cobe's m = l * J(theta, phi)
         const lx = cosP * mx + sinP * mz;
         const ly = sinP * sinT * mx + cosT * my - cosP * sinT * mz;
         const lz = -sinP * cosT * mx + sinT * my + cosP * cosT * mz;
-        return [half + lx * radiusPx, half - ly * radiusPx, lz];
+        return [halfW + lx * radiusPx, halfH - ly * radiusPx, lz];
       };
 
       const { center, east, north } = MARKER_BASIS;
       const [cx, cy, cz] = project(center[0], center[1], center[2]);
 
       const rgb = isDark ? '255, 255, 255' : '15, 15, 20';
+      const detailScale = clamp(Math.pow(zoomFactor, 0.3), 0.85, 1.35);
 
       // Draw concentric 3D water-drop ripple waves on the sphere surface
       if (cz > -0.45) {
-        const baseNow = now;
-        for (let r = 0; r < RIPPLE_COUNT; r++) {
-          const t = ((baseNow / RIPPLE_PERIOD_MS) + r / RIPPLE_COUNT) % 1;
-          // Smooth ease-out expansion like a drop hitting a pond
-          const eased = 1 - Math.pow(1 - t, 2.25);
-          const angularRadius = RIPPLE_MIN_RAD + (RIPPLE_MAX_RAD - RIPPLE_MIN_RAD) * eased;
+        // Gently tighten angular radius when zoomed in so waves stay crisp inside frame
+        const rippleMaxRad = RIPPLE_MAX_RAD / clamp(Math.pow(zoomFactor, 0.35), 0.9, 1.35);
 
-          // Smooth fade-in on impact, gentle fade-out as wave dissipates
+        for (let r = 0; r < RIPPLE_COUNT; r++) {
+          const t = ((now / RIPPLE_PERIOD_MS) + r / RIPPLE_COUNT) % 1;
+          const eased = 1 - Math.pow(1 - t, 2.25);
+          const angularRadius = RIPPLE_MIN_RAD + (rippleMaxRad - RIPPLE_MIN_RAD) * eased;
+
           const fadeIn = Math.min(1, t / 0.08);
           const fadeOut = Math.pow(1 - t, 1.55);
           const waveAlpha = fadeIn * fadeOut;
@@ -177,7 +249,6 @@ export const Globe: React.FC<GlobeProps> = ({ theme, scale = 1.2 }) => {
           const cosR = Math.cos(angularRadius);
           const sinR = Math.sin(angularRadius);
 
-          // Collect projected 3D ring points
           const pts: Array<[number, number, number]> = [];
           for (let i = 0; i <= RIPPLE_SEGMENTS; i++) {
             const a = (i / RIPPLE_SEGMENTS) * Math.PI * 2;
@@ -189,10 +260,11 @@ export const Globe: React.FC<GlobeProps> = ({ theme, scale = 1.2 }) => {
             pts.push(project(wx, wy, wz));
           }
 
-          // Pass 1: subtle soft trailing wake for water-ripple depth
           overlayCtx.lineCap = 'round';
           overlayCtx.lineJoin = 'round';
-          overlayCtx.lineWidth = (3.4 - 1.6 * eased) * (isMobile ? 0.9 : 1);
+
+          // Pass 1: soft trailing wake
+          overlayCtx.lineWidth = (3.4 - 1.6 * eased) * (isMobile ? 0.9 : 1) * detailScale;
           for (let i = 0; i < RIPPLE_SEGMENTS; i++) {
             const p0 = pts[i];
             const p1 = pts[i + 1];
@@ -210,7 +282,7 @@ export const Globe: React.FC<GlobeProps> = ({ theme, scale = 1.2 }) => {
           }
 
           // Pass 2: crisp leading wave crest
-          overlayCtx.lineWidth = (1.55 - 0.65 * eased) * (isMobile ? 0.95 : 1);
+          overlayCtx.lineWidth = (1.55 - 0.65 * eased) * (isMobile ? 0.95 : 1) * detailScale;
           for (let i = 0; i < RIPPLE_SEGMENTS; i++) {
             const p0 = pts[i];
             const p1 = pts[i + 1];
@@ -233,9 +305,8 @@ export const Globe: React.FC<GlobeProps> = ({ theme, scale = 1.2 }) => {
       if (cz > 0) {
         const limbFade = clamp(cz / 0.18, 0, 1);
         const pulse = 0.5 + 0.5 * Math.sin(now * 0.0052);
-        const dotScale = isMobile ? 0.92 : 1;
+        const dotScale = (isMobile ? 0.92 : 1) * detailScale;
 
-        // Soft breathing radial glow around pinpoint
         const glowRadius = (10 + pulse * 6) * dotScale;
         const glow = overlayCtx.createRadialGradient(cx, cy, 0, cx, cy, glowRadius);
         const glowPeak = (isDark ? 0.55 : 0.35) * (0.65 + 0.35 * pulse) * limbFade;
@@ -247,7 +318,6 @@ export const Globe: React.FC<GlobeProps> = ({ theme, scale = 1.2 }) => {
         overlayCtx.arc(cx, cy, glowRadius, 0, Math.PI * 2);
         overlayCtx.fill();
 
-        // Subtle crisp blinking inner ring around the drop origin
         const innerRingR = (4.8 + pulse * 2.4) * dotScale;
         overlayCtx.strokeStyle = `rgba(${rgb}, ${((0.35 + 0.5 * pulse) * limbFade).toFixed(3)})`;
         overlayCtx.lineWidth = 1.1;
@@ -255,7 +325,6 @@ export const Globe: React.FC<GlobeProps> = ({ theme, scale = 1.2 }) => {
         overlayCtx.arc(cx, cy, innerRingR, 0, Math.PI * 2);
         overlayCtx.stroke();
 
-        // Solid luminous core dot
         const coreR = (2.6 + pulse * 0.7) * dotScale;
         overlayCtx.fillStyle = `rgba(${rgb}, ${(0.95 * limbFade).toFixed(3)})`;
         overlayCtx.beginPath();
@@ -264,28 +333,32 @@ export const Globe: React.FC<GlobeProps> = ({ theme, scale = 1.2 }) => {
       }
     };
 
-    const initGlobe = (size: number) => {
+    const initGlobe = (width: number, height: number) => {
       if (globeRef.current) {
         globeRef.current.destroy();
         globeRef.current = null;
       }
 
-      if (isDisposed || !canvasRef.current || size <= 0) return;
+      if (isDisposed || !canvasRef.current || width <= 0 || height <= 0) return;
 
-      const dpr = isMobile ? Math.min(window.devicePixelRatio || 1, 2) : 2;
-      const px = size * dpr;
+      const dpr = isMobile
+        ? Math.min(window.devicePixelRatio || 1, 2)
+        : Math.min(Math.max(window.devicePixelRatio || 2, 2), 2.5);
+      const pxW = Math.round(width * dpr);
+      const pxH = Math.round(height * dpr);
       lastFrameTimeRef.current = performance.now();
 
       const globeConfig: COBEOptions = {
         devicePixelRatio: dpr,
-        width: px,
-        height: px,
+        width: pxW,
+        height: pxH,
         phi: phiRef.current,
         theta: thetaRef.current,
+        scale: baseScaleRef.current * zoomRef.current,
         dark: 1,
         diffuse: 1.2,
-        mapSamples: isMobile ? 6000 : 16000,
-        mapBrightness: isMobile ? 6 : 4,
+        mapSamples: baseSamples,
+        mapBrightness: isMobile ? 6 : 5,
         baseColor: [0.15, 0.15, 0.15],
         markerColor: [1, 1, 1],
         glowColor: [0.15, 0.15, 0.15],
@@ -300,22 +373,54 @@ export const Globe: React.FC<GlobeProps> = ({ theme, scale = 1.2 }) => {
 
           const globeState = state as GlobeRenderState;
 
+          // Smooth auto-reset of zoom back to 1.0 after idle delay
+          const isPinching = pointersRef.current.size >= 2;
+          if (
+            !isPinching &&
+            !isDraggingRef.current &&
+            lastZoomInteractionRef.current > 0 &&
+            now - lastZoomInteractionRef.current >= ZOOM_RESET_DELAY_MS &&
+            Math.abs(targetZoomRef.current - 1) > 0.002
+          ) {
+            targetZoomRef.current = 1;
+            isReturningZoomRef.current = true;
+          }
+
+          const zoomLerpRate = isReturningZoomRef.current
+            ? ZOOM_RETURN_SMOOTHING
+            : ZOOM_SMOOTHING;
+          const zoomLerp = 1 - Math.exp(-zoomLerpRate * dt);
+          zoomRef.current += (targetZoomRef.current - zoomRef.current) * zoomLerp;
+
+          if (Math.abs(targetZoomRef.current - zoomRef.current) < 0.0008) {
+            zoomRef.current = targetZoomRef.current;
+            if (targetZoomRef.current === 1) {
+              isReturningZoomRef.current = false;
+            }
+          }
+
+          const currentZoom = zoomRef.current;
+          const effectiveScale = baseScaleRef.current * currentZoom;
+          // Normalize zoom progress [0..1] for progressive dot clarity enhancement
+          const zoomClarity = clamp((currentZoom - 1) / (MAX_ZOOM - 1), 0, 1);
+
           const isDark = themeRef.current !== 'light';
           globeState.dark = isDark ? 1 : 0;
-          globeState.mapBrightness = isDark ? 6 : 10;
           globeState.baseColor = isDark ? [0.15, 0.15, 0.15] : [1, 1, 1];
           globeState.markerColor = isDark ? [1, 1, 1] : [0.1, 0.1, 0.1];
           globeState.glowColor = isDark ? [0.15, 0.15, 0.15] : [0.9, 0.9, 0.9];
 
-          const currentSize = sizeRef.current;
-          if (currentSize > 0) {
-            const currentPx = currentSize * dpr;
-            globeState.width = currentPx;
-            globeState.height = currentPx;
-          }
+          // Native WebGL scale + progressive dot density/brightness for razor-sharp zoomed clarity
+          globeState.scale = effectiveScale;
+          globeState.mapSamples = Math.round(
+            baseSamples + (maxSamples - baseSamples) * zoomClarity
+          );
+          globeState.mapBrightness = isDark
+            ? 6 + zoomClarity * 2.4
+            : 10 + zoomClarity * 1.5;
+          globeState.diffuse = 1.2 + zoomClarity * 0.28;
 
-          if (!isDraggingRef.current) {
-            // Apply gentle exponential momentum/inertia damping after release
+          if (!isDraggingRef.current && !isPinching) {
             const damping = Math.exp(-VELOCITY_DAMPING * dt);
             velocityRef.current.phi *= damping;
             velocityRef.current.theta *= damping;
@@ -330,7 +435,6 @@ export const Globe: React.FC<GlobeProps> = ({ theme, scale = 1.2 }) => {
               MAX_THETA
             );
 
-            // Smoothly resume subtle auto-rotation after idle delay
             const idleElapsed = now - lastInteractionTimeRef.current;
             const targetAuto =
               lastInteractionTimeRef.current === 0 || idleElapsed >= IDLE_RESUME_DELAY_MS
@@ -339,7 +443,9 @@ export const Globe: React.FC<GlobeProps> = ({ theme, scale = 1.2 }) => {
             const lerp = 1 - Math.exp(-AUTO_RAMP_SPEED * dt);
             autoFactorRef.current += (targetAuto - autoFactorRef.current) * lerp;
 
-            phiRef.current += AUTO_ROTATE_SPEED * autoFactorRef.current * dt;
+            // Gently slow auto-spin when zoomed in so close-ups feel calm and clear
+            const speedScale = 1 / Math.sqrt(Math.max(currentZoom, 0.85));
+            phiRef.current += AUTO_ROTATE_SPEED * speedScale * autoFactorRef.current * dt;
           } else {
             autoFactorRef.current = 0;
           }
@@ -348,8 +454,20 @@ export const Globe: React.FC<GlobeProps> = ({ theme, scale = 1.2 }) => {
           globeState.theta = thetaRef.current;
           globeState.markers = [];
 
-          // Render synced 3D pond-ripple waves & blinking Karnataka beacon
-          drawRipples(currentSize, dpr, phiRef.current, thetaRef.current, isDark, now);
+          const { width: curW, height: curH } = dimensionsRef.current;
+          if (curW > 0 && curH > 0) {
+            drawRipples(
+              curW,
+              curH,
+              dpr,
+              phiRef.current,
+              thetaRef.current,
+              effectiveScale,
+              currentZoom,
+              isDark,
+              now
+            );
+          }
         },
       };
 
@@ -360,20 +478,23 @@ export const Globe: React.FC<GlobeProps> = ({ theme, scale = 1.2 }) => {
       const entry = entries[0];
       if (!entry) return;
       const { width, height } = entry.contentRect;
-      const size = Math.min(width, height);
-      if (size > 0 && Math.abs(size - sizeRef.current) > 4) {
-        sizeRef.current = size;
-        initGlobe(size);
+      if (
+        width > 0 &&
+        height > 0 &&
+        (Math.abs(width - dimensionsRef.current.width) > 4 ||
+          Math.abs(height - dimensionsRef.current.height) > 4)
+      ) {
+        dimensionsRef.current = { width, height };
+        initGlobe(width, height);
       }
     });
 
     observer.observe(container);
 
     const { offsetWidth, offsetHeight } = container;
-    const immediateSize = Math.min(offsetWidth, offsetHeight);
-    if (immediateSize > 0) {
-      sizeRef.current = immediateSize;
-      initGlobe(immediateSize);
+    if (offsetWidth > 0 && offsetHeight > 0) {
+      dimensionsRef.current = { width: offsetWidth, height: offsetHeight };
+      initGlobe(offsetWidth, offsetHeight);
     }
 
     return () => {
@@ -382,10 +503,18 @@ export const Globe: React.FC<GlobeProps> = ({ theme, scale = 1.2 }) => {
       globeRef.current?.destroy();
       globeRef.current = null;
       overlayCtx?.clearRect(0, 0, overlay.width, overlay.height);
+      activePointers.clear();
+      lastPinchDistRef.current = null;
       isDraggingRef.current = false;
       activePointerIdRef.current = null;
     };
   }, []);
+
+  const getPinchDistance = () => {
+    const pts = Array.from(pointersRef.current.values());
+    if (pts.length < 2) return null;
+    return Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+  };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -397,26 +526,72 @@ export const Globe: React.FC<GlobeProps> = ({ theme, scale = 1.2 }) => {
     }
 
     const now = performance.now();
-    isDraggingRef.current = true;
-    activePointerIdRef.current = e.pointerId;
-    lastPointerRef.current = { x: e.clientX, y: e.clientY, time: now };
-    velocityRef.current = { phi: 0, theta: 0 };
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointersRef.current.size === 1) {
+      // Double-tap / double-click toggles a smooth zoom-in to inspect Karnataka closely
+      if (e.pointerType !== 'mouse' && now - lastTapTimeRef.current < 280) {
+        targetZoomRef.current = targetZoomRef.current > 1.25 ? 1 : DOUBLE_TAP_ZOOM;
+        isReturningZoomRef.current = false;
+        lastZoomInteractionRef.current = now;
+        lastTapTimeRef.current = 0;
+      } else if (e.pointerType !== 'mouse') {
+        lastTapTimeRef.current = now;
+      }
+
+      isDraggingRef.current = true;
+      activePointerIdRef.current = e.pointerId;
+      lastPointerRef.current = { x: e.clientX, y: e.clientY, time: now };
+      velocityRef.current = { phi: 0, theta: 0 };
+      setIsDragging(true);
+    } else if (pointersRef.current.size === 2) {
+      // Switch smoothly into two-finger pinch zoom
+      isDraggingRef.current = false;
+      activePointerIdRef.current = null;
+      velocityRef.current = { phi: 0, theta: 0 };
+      lastPinchDistRef.current = getPinchDistance();
+      lastZoomInteractionRef.current = now;
+      isReturningZoomRef.current = false;
+      setIsDragging(false);
+    }
+
     lastInteractionTimeRef.current = now;
+    if (Math.abs(targetZoomRef.current - 1) > 0.01) {
+      lastZoomInteractionRef.current = now;
+    }
     autoFactorRef.current = 0;
-    setIsDragging(true);
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDraggingRef.current || activePointerIdRef.current !== e.pointerId) return;
+    if (!pointersRef.current.has(e.pointerId)) return;
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
     const now = performance.now();
+
+    // Two-finger pinch zoom (mobile/touch)
+    if (pointersRef.current.size >= 2) {
+      const dist = getPinchDistance();
+      if (dist && lastPinchDistRef.current && lastPinchDistRef.current > 0) {
+        const ratio = dist / lastPinchDistRef.current;
+        targetZoomRef.current = clamp(targetZoomRef.current * ratio, MIN_ZOOM, MAX_ZOOM);
+        isReturningZoomRef.current = false;
+      }
+      lastPinchDistRef.current = dist;
+      lastZoomInteractionRef.current = now;
+      lastInteractionTimeRef.current = now;
+      return;
+    }
+
+    if (!isDraggingRef.current || activePointerIdRef.current !== e.pointerId) return;
+
     const dx = e.clientX - lastPointerRef.current.x;
     const dy = e.clientY - lastPointerRef.current.y;
     const dtSec = Math.max((now - lastPointerRef.current.time) / 1000, 1 / 120);
 
-    // Match cobe's J(theta, phi) matrix so drag follows pointer direction directly
-    const deltaPhi = dx * DRAG_SENSITIVITY;
-    const deltaTheta = dy * DRAG_SENSITIVITY;
+    // Scale drag sensitivity inversely with zoom so surface stays locked under pointer
+    const sensitivity = DRAG_SENSITIVITY / Math.max(zoomRef.current, 0.75);
+    const deltaPhi = dx * sensitivity;
+    const deltaTheta = dy * sensitivity;
 
     phiRef.current += deltaPhi;
     thetaRef.current = clamp(thetaRef.current + deltaTheta, MIN_THETA, MAX_THETA);
@@ -429,10 +604,14 @@ export const Globe: React.FC<GlobeProps> = ({ theme, scale = 1.2 }) => {
 
     lastPointerRef.current = { x: e.clientX, y: e.clientY, time: now };
     lastInteractionTimeRef.current = now;
+    if (Math.abs(targetZoomRef.current - 1) > 0.01) {
+      lastZoomInteractionRef.current = now;
+    }
   };
 
   const endDrag = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDraggingRef.current || activePointerIdRef.current !== e.pointerId) return;
+    const hadPointer = pointersRef.current.delete(e.pointerId);
+    if (!hadPointer) return;
 
     try {
       if (e.currentTarget.hasPointerCapture(e.pointerId)) {
@@ -443,15 +622,42 @@ export const Globe: React.FC<GlobeProps> = ({ theme, scale = 1.2 }) => {
     }
 
     const now = performance.now();
-    // If pointer paused before releasing, don't fling unexpectedly
-    if (now - lastPointerRef.current.time > 100) {
+
+    if (pointersRef.current.size < 2) {
+      lastPinchDistRef.current = null;
+    }
+
+    // If one finger remains after a pinch, hand off smoothly to dragging
+    if (pointersRef.current.size === 1) {
+      const [remainingId, remainingPos] = pointersRef.current.entries().next().value!;
+      activePointerIdRef.current = remainingId;
+      isDraggingRef.current = true;
+      lastPointerRef.current = { x: remainingPos.x, y: remainingPos.y, time: now };
+      velocityRef.current = { phi: 0, theta: 0 };
+      setIsDragging(true);
+      lastInteractionTimeRef.current = now;
+      return;
+    }
+
+    if (activePointerIdRef.current === e.pointerId && now - lastPointerRef.current.time > 100) {
       velocityRef.current = { phi: 0, theta: 0 };
     }
 
     isDraggingRef.current = false;
     activePointerIdRef.current = null;
     lastInteractionTimeRef.current = now;
+    if (Math.abs(targetZoomRef.current - 1) > 0.01) {
+      lastZoomInteractionRef.current = now;
+    }
     setIsDragging(false);
+  };
+
+  const handleDoubleClick = () => {
+    const now = performance.now();
+    targetZoomRef.current = targetZoomRef.current > 1.25 ? 1 : DOUBLE_TAP_ZOOM;
+    isReturningZoomRef.current = false;
+    lastZoomInteractionRef.current = now;
+    lastInteractionTimeRef.current = now;
   };
 
   return (
@@ -462,32 +668,22 @@ export const Globe: React.FC<GlobeProps> = ({ theme, scale = 1.2 }) => {
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
       onLostPointerCapture={endDrag}
-      className={`absolute inset-0 flex items-center justify-center z-0 overflow-hidden select-none touch-none ${
+      onDoubleClick={handleDoubleClick}
+      className={`absolute inset-0 z-0 overflow-hidden select-none touch-none ${
         isDragging ? 'cursor-grabbing' : 'cursor-grab'
       }`}
     >
-      <div
-        className="relative flex items-center justify-center h-full aspect-square pointer-events-none"
-        style={{ height: '100%', aspectRatio: '1' }}
-      >
-        <canvas
-          ref={canvasRef}
-          className="w-full h-full transition-opacity duration-500 ease-out"
-          style={{
-            transform: `scale(${scale})`,
-            opacity: isReady ? 1 : 0,
-          }}
-        />
-        <canvas
-          ref={overlayRef}
-          aria-hidden="true"
-          className="absolute inset-0 w-full h-full pointer-events-none transition-opacity duration-500 ease-out"
-          style={{
-            transform: `scale(${scale})`,
-            opacity: isReady ? 1 : 0,
-          }}
-        />
-      </div>
+      <canvas
+        ref={canvasRef}
+        className="w-full h-full block transition-opacity duration-500 ease-out"
+        style={{ opacity: isReady ? 1 : 0 }}
+      />
+      <canvas
+        ref={overlayRef}
+        aria-hidden="true"
+        className="absolute inset-0 w-full h-full pointer-events-none transition-opacity duration-500 ease-out"
+        style={{ opacity: isReady ? 1 : 0 }}
+      />
     </div>
   );
 };
