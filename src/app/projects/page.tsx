@@ -2,12 +2,54 @@
 
 import React, { useState, useEffect, memo } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Github, ExternalLink, Lock, Mail, Linkedin, Check } from 'lucide-react';
+import { ArrowLeft, Github, ExternalLink, Lock, Award, Mail, Linkedin, Check } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { BentoCard } from '@/components/BentoCard';
 import { projects, person, socials, type Project } from '@/data/siteConfig';
 
 const ProjectVisual = memo(({ project }: { project: Project }) => {
+  if (project.previewType === 'mobile') {
+    return (
+      <div className="relative w-full flex items-center justify-center py-2">
+        {/* Soft ambient glow behind the phone */}
+        <div className="pointer-events-none absolute w-56 h-80 rounded-full bg-white/20 blur-3xl opacity-20" />
+
+        {/* iPhone 17 hardware frame */}
+        <div className="relative w-[248px] md:w-[270px] mx-auto aspect-[402/874] rounded-[44px] p-[6px] bg-[#0a0a0a] border border-white/15 ring-1 ring-white/10 shadow-2xl transition-transform duration-500 ease-out md:group-hover:scale-105">
+          {/* Left side hardware buttons (Action + Volume) */}
+          <span className="pointer-events-none absolute -left-[3px] top-[96px] w-[2px] h-6 rounded-l-sm bg-white/20" />
+          <span className="pointer-events-none absolute -left-[3px] top-[134px] w-[2px] h-11 rounded-l-sm bg-white/20" />
+          <span className="pointer-events-none absolute -left-[3px] top-[186px] w-[2px] h-11 rounded-l-sm bg-white/20" />
+
+          {/* Right side hardware button (Power) */}
+          <span className="pointer-events-none absolute -right-[3px] top-[148px] w-[2px] h-14 rounded-r-sm bg-white/20" />
+
+          {/* Inner screen */}
+          <div className="relative w-full h-full rounded-[38px] overflow-hidden bg-black">
+            {/* Dynamic Island */}
+            <div className="pointer-events-none absolute top-2.5 left-1/2 -translate-x-1/2 z-20 w-[76px] h-[22px] bg-black rounded-full ring-1 ring-white/10" />
+
+            {/* App screenshot */}
+            {project.image && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={project.image}
+                alt={`${project.title} mobile preview`}
+                className="w-full h-full object-cover object-top block"
+              />
+            )}
+
+            {/* Faint glass sheen */}
+            <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-tr from-transparent via-white/[0.03] to-white/[0.07]" />
+
+            {/* iOS home indicator */}
+            <div className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 z-20 w-24 h-1 rounded-full bg-white/40" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const displayUrl = project.link
     ? project.link.replace(/^https?:\/\//, '').replace(/\/$/, '')
     : project.repo
@@ -91,7 +133,14 @@ const TimelineItem = memo(({ project, isLast, index }: { project: Project; isLas
         <div className="w-1.5 h-1.5 rounded-full bg-text-muted group-hover:bg-text-main transition-colors duration-300" />
       </div>
       <div className="flex flex-col gap-5 mb-20 sm:mb-24">
-        <h3 className="text-2xl sm:text-3xl font-bold text-main tracking-tight">{project.title}</h3>
+        <div className="flex flex-wrap items-center gap-3">
+          <h3 className="text-2xl sm:text-3xl font-bold text-main tracking-tight">{project.title}</h3>
+          {project.badge && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border border-emerald-500/25 bg-emerald-500/10 text-emerald-400 tracking-wide whitespace-nowrap">
+              <Award size={12} /> {project.badge}
+            </span>
+          )}
+        </div>
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 items-start">
           <div className="lg:col-span-2 flex flex-col justify-start gap-4">
             <p className="text-sm sm:text-base text-text-muted leading-relaxed">{project.description}</p>
@@ -139,7 +188,7 @@ const TimelineItem = memo(({ project, isLast, index }: { project: Project; isLas
               )}
             </div>
           </div>
-          <div className="lg:col-span-3 aspect-video w-full">
+          <div className={project.previewType === 'mobile' ? "lg:col-span-3 w-full" : "lg:col-span-3 aspect-video w-full"}>
             <ProjectVisual project={project} />
           </div>
         </div>

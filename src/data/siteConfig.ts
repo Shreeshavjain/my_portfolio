@@ -136,6 +136,8 @@ export interface Project {
   image?: string;
   video?: string;
   poster?: string;
+  badge?: string;
+  previewType?: "desktop" | "mobile";
 }
 
 export const projects: Project[] = [
@@ -152,12 +154,54 @@ export const projects: Project[] = [
   },
   {
     id: "2",
+    title: "Class Web 2.0 — Academic Resource Platform",
+    badge: "Patent Published",
+    description:
+      'A centralized notes-sharing platform built for live student use to eliminate delayed and unequal access to learning materials. Features role-based admin access with credentialed uploads for notes, PPTs, and PDFs so an entire class can access resources instantly. Patent application published: App No. 202641022723 A ("A System and Method for Secure Digital Storage and Controlled Sharing of Academic Learning Resources").',
+    tags: ["Next.js", "MongoDB", "Cloudinary", "Auth", "REST APIs"],
+    link: "https://class-web-2-0.vercel.app/",
+    repo: "https://github.com/Shreeshavjain/class_web_2.0",
+    image: "/projects/class_web_2.0.jpg",
+    previewType: "mobile",
+  },
+  {
+    id: "3",
     title: "Full-Stack E-Commerce Platform",
     description:
       "An end-to-end digital storefront with user authentication, product catalog and variants, cart, wishlist, admin inventory management, checkout, Razorpay payment integration, and order tracking.",
     tags: ["Next.js", "TypeScript", "MongoDB", "Razorpay", "Cloudinary"],
     repo: "https://github.com/Shreeshavjain/e-commerce-demo-",
     image: "/projects/ecommerce-demo.png",
+  },
+  {
+    id: "4",
+    title: "Squid Game — Wiki Club Event Quiz Platform",
+    description:
+      "Built and deployed an interactive, Squid Game-themed quiz web application for a live Wiki Club NMAMIT event. Successfully handled 100+ concurrent players with real-time scoring, live leaderboards, and stable traffic management throughout the event.",
+    tags: ["Next.js", "TypeScript", "Tailwind CSS", "Vercel"],
+    link: "https://squid-game-wiki-iota.vercel.app/",
+    repo: "https://github.com/Shreeshavjain/squid-game-wiki",
+    image: "/projects/squid-game.png",
+  },
+  {
+    id: "5",
+    title: "Gym Portfolio — Business Website Demo",
+    description:
+      "A conversion-focused business website built for local gyms to replace manual customer enquiries with a centralized online presence. Showcases membership plans, coaching programs, and offerings with direct WhatsApp, Instagram, and Google Maps integrations.",
+    tags: ["Next.js", "TypeScript", "Tailwind CSS", "Framer Motion"],
+    link: "https://gym-prortfolio.vercel.app/",
+    repo: "https://github.com/Shreeshavjain/gym-prortfolio",
+    image: "/projects/gymdemo1.png",
+  },
+  {
+    id: "6",
+    title: "Harry Potter Quiz Game — Wiki Club Event Platform",
+    description:
+      "An interactive Harry Potter-themed trivia and game web application built for a live Wiki Club NMAMIT event. Handled ~150 players with real-time scoring, a live leaderboard, and smooth event-day traffic management.",
+    tags: ["Next.js", "TypeScript", "Tailwind CSS", "Vercel"],
+    link: "https://wiki-harry-game.vercel.app/",
+    repo: "https://github.com/Shreeshavjain/wiki_harry_game",
+    image: "/projects/harrygame.png",
   },
 ];
 
