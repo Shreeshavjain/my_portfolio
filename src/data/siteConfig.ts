@@ -26,7 +26,8 @@ export const socials = {
 
 // ─── RESUME ─────────────────────────────────────────────────
 export const resume = {
-  url: "https://drive.google.com/file/d/1xCRjIGB-hHnn6idYZWaBmDFM3_KIk7qM/view?usp=sharing",
+  url: "/Shreesha_V_Jain_Resume.pdf",
+  downloadFilename: "Shreesha_V_Jain_Resume.pdf",
 } as const;
 
 // ─── TECH STACK ─────────────────────────────────────────────

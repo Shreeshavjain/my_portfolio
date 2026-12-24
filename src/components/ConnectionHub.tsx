@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { X, Github, Linkedin, Instagram, Send, ArrowUpRight, FileText, Copy, Check } from 'lucide-react';
+import { X, Github, Linkedin, Instagram, Send, ArrowUpRight, FileText, Download, Copy, Check } from 'lucide-react';
 import { person, socials, resume } from '@/data/siteConfig';
 
 export const ConnectionHub = ({ onClose, layoutId }: { onClose: () => void; layoutId?: string }) => {
@@ -77,24 +77,38 @@ export const ConnectionHub = ({ onClose, layoutId }: { onClose: () => void; layo
           <div className="p-5 pt-0 pb-8 grid grid-cols-4 gap-3">
 
             {/* CV CARD */}
-            <a
-              href={resume.url}
-              target="_blank"
-              className="col-span-3 row-span-2 group relative overflow-hidden rounded-3xl bg-text-main text-page p-6 flex flex-col justify-between transition-transform duration-200 [@media(hover:hover)]:hover:scale-[1.01] active:scale-[0.98]"
-            >
-              <div className="flex justify-between items-start">
+            <div className="col-span-3 row-span-2 group relative overflow-hidden rounded-3xl bg-text-main text-page p-6 flex flex-col justify-between transition-transform duration-200 [@media(hover:hover)]:hover:scale-[1.01] active:scale-[0.98]">
+              <a
+                href={resume.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="View Resume"
+                className="absolute inset-0 z-0"
+              />
+              <div className="flex justify-between items-start pointer-events-none relative z-10">
                 <div className="w-10 h-10 rounded-xl bg-page/20 flex items-center justify-center">
                   <FileText size={20} strokeWidth={1.5} />
                 </div>
-                <div className="absolute top-4 right-4 sm:top-6 sm:right-6 w-6 h-6 sm:w-8 sm:h-8 rounded-full flex items-center justify-center backdrop-blur-md border transition-all duration-300 ease-out group-hover:scale-110 group-hover:rotate-45 group-hover:shadow-lg bg-white/50 dark:bg-white/5 border-custom text-muted group-hover:border-primary/20 group-hover:text-primary">
+              </div>
+              <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-10 flex items-center gap-2">
+                <a
+                  href={resume.url}
+                  download={resume.downloadFilename}
+                  aria-label="Download Resume"
+                  title="Download Resume"
+                  className="w-6 h-6 sm:w-8 sm:h-8 rounded-full flex items-center justify-center backdrop-blur-md border transition-all duration-300 ease-out hover:scale-110 hover:shadow-lg bg-white/50 dark:bg-white/5 border-custom text-muted hover:border-primary/20 hover:text-primary"
+                >
+                  <Download size={14} className="sm:w-4 sm:h-4" strokeWidth={2.5} />
+                </a>
+                <div className="pointer-events-none w-6 h-6 sm:w-8 sm:h-8 rounded-full flex items-center justify-center backdrop-blur-md border transition-all duration-300 ease-out group-hover:scale-110 group-hover:rotate-45 group-hover:shadow-lg bg-white/50 dark:bg-white/5 border-custom text-muted group-hover:border-primary/20 group-hover:text-primary">
                   <ArrowUpRight size={14} className="sm:w-4 sm:h-4 transition-transform duration-300 group-hover:scale-110" strokeWidth={2.5} />
                 </div>
               </div>
-              <div>
+              <div className="pointer-events-none relative z-10">
                 <h3 className="text-xl font-bold uppercase italic tracking-tighter leading-none">View Resume</h3>
                 <p className="text-[0.65rem] opacity-60 uppercase tracking-widest mt-3 font-bold">PDF • {person.year} Edition</p>
               </div>
-            </a>
+            </div>
 
             {/* GITHUB */}
             <a
