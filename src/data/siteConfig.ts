@@ -286,9 +286,9 @@ export const blogCategories: BlogCategory[] = [
 
 // ─── SEO / METADATA ──────────────────────────────────────────
 export const seo = {
-  url: "https://shreeshavjain-fawn.vercel.app/",
-  siteName: "Shreesha V Jain Portfolio",
-  ogImage: "https://shreeshavjain-fawn.vercel.app/og-image.png",
+  url: "https://shreeshavjain.vercel.app",
+  siteName: "Shreesha V Jain",
+  ogImage: "https://shreeshavjain.vercel.app/og-image.png",
   twitterHandle: "",
   googleVerification: "cIA6t7lrm7bP85h9L0MiaI6I5a3yfqBvbs4De7nFfCs",
 } as const;

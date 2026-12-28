@@ -1,27 +1,28 @@
-import { MetadataRoute } from 'next'
-import { seo } from '@/data/siteConfig'
+import type { MetadataRoute } from "next";
+import { blogPosts, seo } from "@/data/siteConfig";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = seo.url
+  const baseUrl = seo.url;
 
-  return [
+  const staticRoutes: MetadataRoute.Sitemap = [
     {
       url: baseUrl,
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
-      priority: 1,
+      lastModified: "2026-12-28",
     },
     {
       url: `${baseUrl}/projects`,
-      lastModified: new Date(),
-      changeFrequency: 'weekly',
-      priority: 0.8,
+      lastModified: "2026-12-24",
     },
     {
       url: `${baseUrl}/blog`,
-      lastModified: new Date(),
-      changeFrequency: 'weekly',
-      priority: 0.8,
+      lastModified: "2026-09-19",
     },
-  ]
+  ];
+
+  const blogRoutes: MetadataRoute.Sitemap = blogPosts.map((post) => ({
+    url: `${baseUrl}/blog/${post.slug}`,
+    lastModified: post.date,
+  }));
+
+  return [...staticRoutes, ...blogRoutes];
 }
