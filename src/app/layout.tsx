@@ -17,10 +17,6 @@ export const metadata: Metadata = {
     template: "%s | Shreesha V Jain",
   },
 
-  verification: {
-    google: seo.googleVerification,
-  },
-
   description:
     "B.Tech AIML student at NMAMIT Nitte and Full Stack Developer building Next.js & TypeScript apps, a patented classroom platform, and live event systems.",
 
