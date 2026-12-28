@@ -123,6 +123,7 @@ export default function RootLayout({
         <ThemeProvider
           attribute="class"
           defaultTheme="system"
+          storageKey="svj-theme-v2"
           enableSystem
           disableTransitionOnChange
         >

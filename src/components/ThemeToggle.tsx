@@ -10,6 +10,14 @@ export function ThemeToggle() {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    try {
+      if (localStorage.getItem("theme") !== null) {
+        localStorage.removeItem("theme");
+      }
+    } catch {
+      // Ignore storage access errors (e.g., restricted browsing contexts)
+    }
+
     const timeout = setTimeout(() => {
       setMounted(true);
     }, 0);
