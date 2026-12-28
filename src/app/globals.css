@@ -1,10 +1,12 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 @plugin "@tailwindcss/typography";
 
 /* ============================
    THEME VARIABLES
 ============================ */
 :root {
+  color-scheme: light;
   --bg-page: #F5F4F1;
   --bg-card: rgba(255, 255, 255, 0.65);
   --bg-card-hover: rgba(255, 255, 255, 0.85);
@@ -20,6 +22,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --bg-page: #080808;
   --bg-card: rgba(20, 20, 20, 0.6);
   --bg-card-hover: rgba(30, 30, 30, 0.7);
@@ -207,7 +210,7 @@ html {
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #080808;
+  background-color: var(--bg-page);
   transition: opacity 0.8s ease-in-out;
 }
 
@@ -220,7 +223,7 @@ html {
 .loader-typography { text-align: center; margin-bottom: 48px; }
 
 .loader-name {
-  color: white;
+  color: var(--text-main);
   font-size: 20px;
   font-weight: 700;
   letter-spacing: 0.4em;
@@ -228,7 +231,7 @@ html {
 }
 
 .loader-year {
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--text-muted);
   font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.25em;
@@ -239,10 +242,10 @@ html {
 .loader-circle-container { position: relative; width: 48px; height: 48px; }
 .loader-circle-svg { transform: rotate(-90deg); }
 
-.circle-bg       { fill: none; stroke: rgba(255, 255, 255, 0.1); stroke-width: 1; }
+.circle-bg       { fill: none; stroke: var(--border-color); stroke-width: 1; }
 .circle-progress {
   fill: none;
-  stroke: white;
+  stroke: var(--text-main);
   stroke-width: 1.5;
   stroke-dasharray: 138.23;
   stroke-dashoffset: 60;

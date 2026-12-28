@@ -17,6 +17,12 @@ export function ThemeToggle() {
     return () => clearTimeout(timeout);
   }, []);
 
+  useEffect(() => {
+    if (!resolvedTheme) return;
+    document.documentElement.style.colorScheme =
+      resolvedTheme === "dark" ? "dark" : "light";
+  }, [resolvedTheme]);
+
   if (!mounted) return null;
 
   const currentTheme = theme === "system" ? resolvedTheme : theme;

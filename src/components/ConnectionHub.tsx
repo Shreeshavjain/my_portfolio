@@ -96,11 +96,11 @@ export const ConnectionHub = ({ onClose, layoutId }: { onClose: () => void; layo
                   download={resume.downloadFilename}
                   aria-label="Download Resume"
                   title="Download Resume"
-                  className="w-6 h-6 sm:w-8 sm:h-8 rounded-full flex items-center justify-center backdrop-blur-md border transition-all duration-300 ease-out hover:scale-110 hover:shadow-lg bg-white/50 dark:bg-white/5 border-custom text-muted hover:border-primary/20 hover:text-primary"
+                  className="w-6 h-6 sm:w-8 sm:h-8 rounded-full flex items-center justify-center backdrop-blur-md border transition-all duration-300 ease-out hover:scale-110 hover:shadow-lg active:scale-95 bg-white/15 border-white/25 text-white/80 hover:bg-white/25 hover:text-white dark:bg-black/10 dark:border-black/15 dark:text-black/70 dark:hover:bg-black/15 dark:hover:text-black"
                 >
                   <Download size={14} className="sm:w-4 sm:h-4" strokeWidth={2.5} />
                 </a>
-                <div className="pointer-events-none w-6 h-6 sm:w-8 sm:h-8 rounded-full flex items-center justify-center backdrop-blur-md border transition-all duration-300 ease-out group-hover:scale-110 group-hover:rotate-45 group-hover:shadow-lg bg-white/50 dark:bg-white/5 border-custom text-muted group-hover:border-primary/20 group-hover:text-primary">
+                <div className="pointer-events-none w-6 h-6 sm:w-8 sm:h-8 rounded-full flex items-center justify-center backdrop-blur-md border transition-all duration-300 ease-out group-hover:scale-110 group-hover:rotate-45 group-hover:shadow-lg active:scale-95 bg-white/15 border-white/25 text-white/80 group-hover:bg-white/25 group-hover:text-white dark:bg-black/10 dark:border-black/15 dark:text-black/70 dark:group-hover:bg-black/15 dark:group-hover:text-black">
                   <ArrowUpRight size={14} className="sm:w-4 sm:h-4 transition-transform duration-300 group-hover:scale-110" strokeWidth={2.5} />
                 </div>
               </div>

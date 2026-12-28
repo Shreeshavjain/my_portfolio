@@ -120,28 +120,28 @@ export default function RootLayout({
           `}
         </Script>
 
-        {/* Loader */}
-        <div id="initial-loader">
-          <div className="loader-content">
-            <div className="loader-typography">
-              <span className="loader-name">SHREESHA V JAIN</span>
-              <span className="loader-year">Portfolio 2026</span>
-            </div>
-            <div className="loader-circle-container">
-              <svg className="loader-circle-svg" viewBox="0 0 48 48">
-                <circle className="circle-bg" cx="24" cy="24" r="22" />
-                <circle className="circle-progress" cx="24" cy="24" r="22" />
-              </svg>
-            </div>
-          </div>
-        </div>
-
         <ThemeProvider
           attribute="class"
-          defaultTheme="dark"
+          defaultTheme="system"
           enableSystem
           disableTransitionOnChange
         >
+          {/* Loader */}
+          <div id="initial-loader">
+            <div className="loader-content">
+              <div className="loader-typography">
+                <span className="loader-name">SHREESHA V JAIN</span>
+                <span className="loader-year">Portfolio 2026</span>
+              </div>
+              <div className="loader-circle-container">
+                <svg className="loader-circle-svg" viewBox="0 0 48 48">
+                  <circle className="circle-bg" cx="24" cy="24" r="22" />
+                  <circle className="circle-progress" cx="24" cy="24" r="22" />
+                </svg>
+              </div>
+            </div>
+          </div>
+
           <PageLoadingProvider>
             {children}
             <ThemeToggle />

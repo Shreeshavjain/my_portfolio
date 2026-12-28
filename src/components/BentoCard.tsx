@@ -129,9 +129,9 @@ export const BentoCard: React.FC<BentoCardProps> = ({
 
         {hasArrow && (
           <div
-            className={`absolute top-3 right-3 sm:top-5 sm:right-5 w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center backdrop-blur-md border transition-all duration-300 ease-out group-hover:scale-110 group-hover:rotate-45 group-hover:shadow-lg ${backgroundImage
-              ? "bg-white/10 border-white/20 text-white"
-              : "bg-white/50 dark:bg-white/5 border-custom text-muted group-hover:border-primary/20 group-hover:text-primary"
+            className={`absolute top-3 right-3 sm:top-5 sm:right-5 w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center backdrop-blur-md border transition-all duration-300 ease-out group-hover:scale-110 group-hover:rotate-45 group-hover:shadow-lg active:scale-95 ${backgroundImage
+              ? "bg-white/10 border-white/20 text-white hover:bg-white/15"
+              : "bg-black/5 border-black/10 text-black/70 group-hover:bg-black/10 group-hover:border-black/20 group-hover:text-black dark:bg-white/10 dark:border-white/15 dark:text-white/70 dark:group-hover:bg-white/15 dark:group-hover:border-white/25 dark:group-hover:text-white"
               }`}
           >
             <ArrowUpRight
