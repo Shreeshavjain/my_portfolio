@@ -14,14 +14,18 @@ const jsonLd = {
     {
       "@type": "Person",
       name: person.name,
-      alternateName: ["Shreesha V", "Shreesha Jain", "Shreeshavjain"],
+      alternateName: ["Shreesha V", "Shreesha Jain", "Shreeshavjain", "Shreesha"],
       url: seo.url,
       jobTitle: person.role,
       affiliation: {
         "@type": "CollegeOrUniversity",
         name: "NMAM Institute of Technology (NMAMIT), Nitte",
       },
-      sameAs: [socials.github, socials.linkedin, socials.instagram],
+      sameAs: [
+        "https://github.com/Shreeshavjain",
+        "https://www.linkedin.com/in/shreesha-v-jain-b712a6382",
+        socials.instagram,
+      ],
     },
     {
       "@type": "WebSite",

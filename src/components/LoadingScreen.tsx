@@ -25,14 +25,14 @@ export const LoadingScreen = () => {
       <div className="flex flex-col items-center">
         {/* 1. Typography Section */}
         <div className="text-center mb-12">
-          <motion.h1
+          <motion.h2
             initial={{ opacity: 0, y: 5 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, ease: "easeOut" }}
             className="text-white text-xl md:text-2xl font-bold tracking-[0.4em] leading-none"
           >
             {name}
-          </motion.h1>
+          </motion.h2>
 
           <motion.p
             initial={{ opacity: 0 }}

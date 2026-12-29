@@ -65,14 +65,14 @@ export const IntroContent: React.FC = () => {
       </div>
 
       <div className="relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-2 sm:gap-4 mt-auto">
-        <div>
-          <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold tracking-tighter leading-[0.85] text-main">
+        <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold tracking-tighter leading-[0.85]">
+          <span className="block text-main">
             {person.firstName}
-          </h1>
-          <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold tracking-tighter leading-[0.85] text-muted/20">
+          </span>
+          <span className="block text-muted/20">
             {person.lastName}
-          </h1>
-        </div>
+          </span>
+        </h1>
         <div className="block md:max-w-40 md:text-right pb-1">
           <p className="text-[0.65rem] sm:text-xs text-muted font-medium leading-relaxed opacity-80">
             {renderBio()}
