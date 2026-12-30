@@ -1,4 +1,4 @@
-import { blogPosts } from "@/data/siteConfig";
+import { blogPosts, seo } from "@/data/siteConfig";
 import { notFound } from "next/navigation";
 import fs from "fs";
 import path from "path";
@@ -22,7 +22,37 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const post = blogPosts.find((p) => p.slug === slug);
   if (!post) return {};
-  return { title: `${post.title} — Blog`, description: post.description };
+  const postUrl = `https://shreeshavjain.vercel.app/blog/${slug}`;
+  return {
+    title: post.title,
+    description: post.description,
+    alternates: {
+      canonical: postUrl,
+    },
+    openGraph: {
+      title: `${post.title} | Shreesha V Jain`,
+      description: post.description,
+      url: postUrl,
+      siteName: seo.siteName,
+      type: "article",
+      publishedTime: post.date,
+      images: [
+        {
+          url: seo.ogImage,
+          width: 1200,
+          height: 630,
+          alt: post.title,
+        },
+      ],
+      locale: "en_US",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${post.title} | Shreesha V Jain`,
+      description: post.description,
+      images: [seo.ogImage],
+    },
+  };
 }
 
 async function getPost(slug: string) {

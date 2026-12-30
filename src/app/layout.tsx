@@ -13,23 +13,23 @@ export const metadata: Metadata = {
   metadataBase: new URL(seo.url),
 
   title: {
-    default: "Shreesha V Jain — Full Stack Developer & AI/ML Engineer",
+    default: "Shreesha V Jain — AI/ML Engineer & Full-Stack Developer",
     template: "%s | Shreesha V Jain",
   },
 
   description:
-    "B.Tech AIML student at NMAMIT Nitte and Full Stack Developer building Next.js & TypeScript apps, a patented classroom platform, and live event systems.",
+    "Shreesha V Jain is an AI/ML Engineer & Full-Stack Developer at NMAMIT, Nitte building scalable web apps with Next.js, TypeScript, and Node.js.",
 
   keywords: [
     "Shreesha V Jain",
-    "Full Stack Developer Portfolio",
-    "Next.js Developer",
-    "React Developer",
-    "TypeScript Engineer",
     "AI/ML Engineer",
+    "Full-Stack Developer",
+    "Full Stack Developer Portfolio",
     "NMAMIT Nitte",
-    "Web Application Developer",
-    "MongoDB PostgreSQL Prisma",
+    "Next.js Developer",
+    "TypeScript Engineer",
+    "Node.js Developer",
+    "React Developer",
     "Software Engineer Portfolio",
   ],
 
@@ -51,17 +51,13 @@ export const metadata: Metadata = {
   manifest: "/site.webmanifest",
 
   openGraph: {
-    title: "Shreesha V Jain — Full Stack Developer & AI/ML Engineer",
-    description:
-      "B.Tech AIML student at NMAMIT Nitte and Full Stack Developer building Next.js & TypeScript apps, a patented classroom platform, and live event systems.",
-    url: seo.url,
     siteName: seo.siteName,
     images: [
       {
         url: seo.ogImage,
         width: 1200,
         height: 630,
-        alt: "Shreesha V Jain — Full Stack Developer & AI/ML Engineer",
+        alt: "Shreesha V Jain — AI/ML Engineer & Full-Stack Developer",
       },
     ],
     locale: "en_US",
@@ -70,9 +66,6 @@ export const metadata: Metadata = {
 
   twitter: {
     card: "summary_large_image",
-    title: "Shreesha V Jain — Full Stack Developer & AI/ML Engineer",
-    description:
-      "B.Tech AIML student at NMAMIT Nitte and Full Stack Developer building Next.js & TypeScript apps, a patented classroom platform, and live event systems.",
     ...(seo.twitterHandle ? { site: seo.twitterHandle, creator: seo.twitterHandle } : {}),
     images: [seo.ogImage],
   },

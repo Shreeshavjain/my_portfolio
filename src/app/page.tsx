@@ -2,9 +2,39 @@ import type { Metadata } from "next";
 import { HomeClient } from "@/components/HomeClient";
 import { person, seo, socials } from "@/data/siteConfig";
 
+const homeTitle = "Shreesha V Jain — AI/ML Engineer & Full-Stack Developer";
+const homeDescription =
+  "Shreesha V Jain is an AI/ML Engineer & Full-Stack Developer at NMAMIT, Nitte building scalable web apps with Next.js, TypeScript, and Node.js.";
+
 export const metadata: Metadata = {
+  title: {
+    absolute: homeTitle,
+  },
+  description: homeDescription,
   alternates: {
-    canonical: "/",
+    canonical: "https://shreeshavjain.vercel.app",
+  },
+  openGraph: {
+    title: homeTitle,
+    description: homeDescription,
+    url: "https://shreeshavjain.vercel.app",
+    siteName: seo.siteName,
+    images: [
+      {
+        url: seo.ogImage,
+        width: 1200,
+        height: 630,
+        alt: homeTitle,
+      },
+    ],
+    locale: "en_US",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: homeTitle,
+    description: homeDescription,
+    images: [seo.ogImage],
   },
 };
 

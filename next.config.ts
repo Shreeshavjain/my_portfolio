@@ -26,7 +26,7 @@ const nextConfig: NextConfig = {
             value: "vighnesh-dev.vercel.app",
           },
         ],
-        destination: "https://shreeshavjain-fawn.vercel.app/:path*",
+        destination: "https://shreeshavjain.vercel.app/:path*",
         permanent: true,
       },
       {
@@ -37,7 +37,7 @@ const nextConfig: NextConfig = {
             value: "vighnesh-portfolio.vercel.app",
           },
         ],
-        destination: "https://shreeshavjain-fawn.vercel.app/:path*",
+        destination: "https://shreeshavjain.vercel.app/:path*",
         permanent: true,
       },
     ];
